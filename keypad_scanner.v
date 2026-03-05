@@ -1,11 +1,10 @@
-`timescale 1ns / 1ps
-
 module keypad_scanner (
     input  wire clk,
     input  wire rst,
     input  wire [5:0] rows,
-    output reg  [5:0] cols,
-    output reg  [5:0] key_code
+    output reg [5:0] cols,
+    output reg [5:0] key_code,
+    output reg key_valid
 );
 
     reg [16:0] slow_cnt;
@@ -33,19 +32,17 @@ module keypad_scanner (
 
     always @(*) begin
         cols = 6'b111111;
-        cols[scan_col] = 1'b0;   
+        cols[scan_col] = 1'b0;
     end
-
-    reg key_valid;
 
     always @(posedge clk) begin
         if (!rst) begin
-            key_code  <= 6'd63;
+            key_code  <= 6'd0;
             key_valid <= 1'b0;
         end else if (slow_pulse) begin
             key_valid <= 1'b1;
 
-            if (!rows[0])      key_code <= (0*6) + scan_col;
+            if (!rows[0]) key_code <= (0*6) + scan_col;
             else if (!rows[1]) key_code <= (1*6) + scan_col;
             else if (!rows[2]) key_code <= (2*6) + scan_col;
             else if (!rows[3]) key_code <= (3*6) + scan_col;
@@ -54,5 +51,4 @@ module keypad_scanner (
             else key_valid <= 1'b0;
         end
     end
-
 endmodule
