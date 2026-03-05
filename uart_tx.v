@@ -8,6 +8,7 @@ module uart_tx (
 );
 
     // Baud Rate Calculation: 100,000,000 / 115,200 = 868
+    // 100,000,000 / 9600 = 10416
     reg [15:0] baud_cnt;
     reg [3:0] bit_index;
     reg [9:0] tx_shift;
@@ -31,7 +32,7 @@ module uart_tx (
                 end
             end else begin
                 // Baud Rate Timing
-                if (baud_cnt < 867) begin
+                if (baud_cnt < 10416) begin
                     baud_cnt <= baud_cnt + 1'b1;
                 end else begin
                     baud_cnt <= 0;
