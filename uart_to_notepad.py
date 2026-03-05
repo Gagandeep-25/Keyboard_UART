@@ -1,101 +1,53 @@
 import serial
 import time
-import os
-from datetime import datetime
-from docx import Document
+import pyautogui
 
-
-PORT = "COM4"
+PORT = "COM4"        
 BAUD = 115200
-WORD_FILE = "uart_output.docx"
-SAVE_INTERVAL = 0.5   # seconds
-RECONNECT_DELAY = 2
-
-
-
-def timestamp():
-    return datetime.now().strftime("[%H:%M:%S.%f] ")[:-3]
-
-
-def open_word(path):
-    os.startfile(os.path.abspath(path))   # Windows-safe
-
-
-def open_serial():
-    while True:
-        try:
-            ser = serial.Serial(
-                port=PORT,
-                baudrate=BAUD,
-                bytesize=serial.EIGHTBITS,
-                parity=serial.PARITY_NONE,
-                stopbits=serial.STOPBITS_ONE,
-                timeout=0.1
-            )
-            ser.reset_input_buffer()
-            print(f"Connected to {PORT} @ {BAUD}")
-            return ser
-        except serial.SerialException as e:
-            print(f"UART not ready ({e}), retrying...")
-            time.sleep(RECONNECT_DELAY)
-
+START_DELAY = 5   
 
 def main():
     print(f"Opening UART on {PORT} @ {BAUD}")
 
-    # ---------- AUTO CREATE WORD FILE ----------
-    if not os.path.exists(WORD_FILE):
-        doc = Document()
-        doc.add_heading("UART OUTPUT LOG", level=1)
-        doc.add_paragraph("Logging started...\n")
-        doc.save(WORD_FILE)
-        print("Word file created")
-    else:
-        doc = Document(WORD_FILE)
-        print("Word file loaded")
+    ser = serial.Serial(
+        port=PORT,
+        baudrate=BAUD,
+        bytesize=serial.EIGHTBITS,
+        parity=serial.PARITY_NONE,
+        stopbits=serial.STOPBITS_ONE,
+        timeout=0.1
+    )
 
-    open_word(WORD_FILE)
-    print("MS Word opened")
-    print("Listening to UART... Ctrl+C to stop\n")
+    print("UART opened successfully.")
+    print(f"You have {START_DELAY} seconds to click inside the Word document...")
+    time.sleep(START_DELAY)
 
-    ser = open_serial()
-
-    paragraph = doc.add_paragraph()
-    last_save = time.time()
+    print("Typing UART data into Word (Ctrl+C to stop)")
 
     try:
         while True:
+            data = ser.read(1)
+
+            if not data:
+                continue
+
             try:
-                data = ser.read(64)
-                if data:
-                    text = data.decode("ascii", errors="replace")
-                    line = timestamp() + text
+                ch = data.decode("ascii")
+            except UnicodeDecodeError:
+                continue
 
-                    print(line, end="")
-
-                
-                    paragraph.add_run(line)
-
-                # Auto-save Word
-                if time.time() - last_save > SAVE_INTERVAL:
-                    doc.save(WORD_FILE)
-                    last_save = time.time()
-
-            except serial.SerialException:
-                print("\nUART disconnected. Reconnecting...")
-                ser.close()
-                ser = open_serial()
+        
+            if ch.isprintable():
+                pyautogui.typewrite(ch)
+            elif ch == "\n":
+                pyautogui.press("enter")
 
     except KeyboardInterrupt:
         print("\nStopping...")
 
     finally:
-        try:
-            ser.close()
-        except Exception:
-            pass
-        doc.save(WORD_FILE)
-        print("UART closed, Word file saved")
+        ser.close()
+        print("UART closed")
 
 
 if __name__ == "__main__":
