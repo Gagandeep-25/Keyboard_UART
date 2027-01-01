@@ -1,4 +1,39 @@
-# Nexys A7 Matrix Keypad Bridge: Custom Hardware to PC HID
+# Nexys A7 · Matrix keypad to PC over UART
+
+`FPGA` · `VERILOG` · `UART` · `KEYPAD`
+
+Six-by-six keypad scanning with seven-segment display and UART output.
+
+## How it works
+
+One column is driven low at a time. The scanner encodes row times six plus column. At 100 MHz the inclusive counter gives 1,000,001 clocks per column and about 60 ms per sweep. The display logic starts TX on a key_valid rising edge when idle.
+
+**Matrix rows → Scanner → Display and UART**
+
+[Start with the source](keypad_scanner.v) · [Related implementation](keypad_display.v)
+
+## Reproduction notes
+
+Add the four Verilog sources to Vivado with keypad_display as top. Supply board constraints for clock, rows, columns, display, reset and TX before implementation. Check the serial port in uart_to_notepad.py before using it.
+
+## Suggested validation
+
+Hold one key across three sweeps, bounce its release and press a second key while TX is busy. Count UART frames and define a busy policy.
+
+## Review note
+
+External rows feed the scanner directly. Synchronize each input, qualify a stable key over complete sweeps and require release before rearming to prevent repeated held-key events.
+
+---
+
+[Gagandeep L S](https://github.com/Gagandeep-25) · [Project files](https://github.com/Gagandeep-25/Keyboard_UART)
+
+[License](LICENSE)
+
+---
+
+<details>
+<summary>Original project notes and supporting material</summary>
 
 This project features a complete hardware-to-software pipeline that interfaces a **6x6 Matrix Keypad** with a **Nexys A7 FPGA**. The system uses a custom-designed **transparent PCB** to house the keypad, which then communicates with a PC to simulate real-time keyboard input into applications like **Microsoft Word**, **Notepad**, and **Tera Term**.
 
@@ -74,3 +109,5 @@ The Verilog top module automatically converts the matrix coordinates into ASCII 
 - **Keys 0-25**: Mapped to ASCII `0x41` - `0x5A` (**A-Z**)
 - **Keys 26-35**: Mapped to ASCII `0x30` - `0x39` (**0-9**)
 - **Default**: Mapped to `?` for undefined key states.
+
+</details>
